@@ -82,7 +82,7 @@ jobs:
         working-directory: kast
         run: KAST_PATH=$PWD/kast_path ./target/kast.exe run examples/hello.ks
       
-      - uses: actions/upload_artifact@v4
+      - uses: actions/upload-artifact@v4
         with: { name: kast-linux, path: kast/target/kast.exe }
   
 
@@ -119,5 +119,5 @@ jobs:
         working-directory: kast
         run: KAST_PATH=$env:KAST_PATH ./target/kast.exe run examples/hello.ks
       
-      - uses: actions/upload_artifact@v4
+      - uses: actions/upload-artifact@v4
         with: { name: kast-linux, path: kast/target/kast.exe }
