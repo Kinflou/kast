@@ -114,7 +114,7 @@ jobs:
           & $bootstrap_ocaml compile --target c --output target\kast.c src\cli\_main.kds
           & $bootstrap_ocaml cc target\kast.c -o target\kast.exe
           
-          $env:KAST_PATH = "C:\src\kast\kast_path"
+          $env:KAST_PATH = "$PWD\kast_path\"
       
       - name: Smoke test
         working-directory: kast
