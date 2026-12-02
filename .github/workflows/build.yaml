@@ -68,12 +68,12 @@ jobs:
           opam exec -- dune build -p kast
 
       - name: Build self-hosted compiler
-        working-directory: bootstrap-ocaml
+        working-directory: kast
         run: |
           export KAST_PATH=$GITHUB_WORKSPACE/bootstrap-ocaml/
 
-          BOOTSTRAP_OCAML=$KATH_PATH/_build/install/default/bin/kast
-          export CFLAGS="-O1 -I$HOME/.local/include -L$HOME/.local/lib -libbacktrace -lunwind -lffi -lm"
+          BOOTSTRAP_OCAML=$KAST_PATH/_build/install/default/bin/kast
+          export CFLAGS="-O1 -I$HOME/.local/include -L$HOME/.local/lib -lbacktrace -lunwind -lffi -lm"
           mkdir -p target
           
           $BOOTSTRAP_OCAML compile --target c --output target/kast.c src/cli/_main.ks
