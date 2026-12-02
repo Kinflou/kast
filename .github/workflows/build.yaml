@@ -73,7 +73,7 @@ jobs:
           export KAST_PATH=$GITHUB_WORKSPACE/bootstrap-ocaml/
 
           BOOTSTRAP_OCAML=$KATH_PATH/_build/install/default/bin/kast
-          export CFLAGS="-O1 -I$HOME/.local/include -L$HOME/.local/lib /lbacktrace -lunwind -lffi -lm"
+          export CFLAGS="-O1 -I$HOME/.local/include -L$HOME/.local/lib -libbacktrace -lunwind -lffi -lm"
           mkdir -p target
           
           $BOOTSTRAP_OCAML compile --target c --output target/kast.c src/cli/_main.ks
@@ -107,18 +107,16 @@ jobs:
           $bootstrap_ocaml = "$env:KAST_PATH\_build\install\default\bin\kast.exe"
 
           $vcp = "C:\vcpkg\installed\x64-mingw-static"
-          $env:CC = gcc'
-          $env:CFLAGS = '-O2 -I$vcp\include -L$vcp\lib -lffi -ldl -lm"
+          $env:CC = 'gcc'
+          $env:CFLAGS = "-O2 -I$vcp\include -L$vcp\lib -lffi -ldl -lm"
 
           mkdir target
-          & $bootstrap_ocaml compile --target c --output target\kast.c src\cli\_main.kds
+          & $bootstrap_ocaml compile --target c --output target\kast.c src\cli\_main.ks
           & $bootstrap_ocaml cc target\kast.c -o target\kast.exe
-          
-          $env:KAST_PATH = "$PWD\kast_path\"
       
       - name: Smoke test
         working-directory: kast
-        run: KAST_PATH=$env:KAST_PATH ./target/kast.exe run examples/hello.ks
+        run: $env:KAST_PATH = KAST_PATH ./target/kast.exe run examples/hello.ks
       
       - uses: actions/upload-artifact@v4
         with: { name: kast-windows, path: kast/target/kast.exe }
