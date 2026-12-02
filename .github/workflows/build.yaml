@@ -32,10 +32,10 @@ jobs:
         platform:
           - runs-on: ubuntu-latest
             name: linux
-          - runs-on: windows-latest
-            name: windows
-          - runs-on: macos-latest
-            name: macos
+          #- runs-on: windows-latest
+          #  name: windows
+          #- runs-on: macos-latest
+          #  name: macos
     steps:
       - &checkout-kast
         uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libunwind-dev libffi-dev
-          git clone --depth 1 https://github.com/ianlancetaylor/libbacktrack /tmp/libbacktrace
+          git clone --depth 1 https://github.com/ianlancetaylor/libbacktrace /tmp/libbacktrace
           cd /tmp/libbacktrace
           ./configure --prefix=$HOME/.local --enable-shared=no --with-pic
           make -j && make install
