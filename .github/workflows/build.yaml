@@ -1,0 +1,123 @@
+name: Build Kast
+
+on: [push, pull_request]
+
+jobs:
+  build-nix:
+    strategy:
+        fail-fast: false
+        matrix:
+          platform:
+            - runs-on: ubuntu-latest
+              name: linux
+    
+    runs-on: ${{ matrix.platform.runs-on }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - run: |
+          nix develop . --command just test
+  
+
+  build-linux:
+    runs-on: ${{ matrix.platform.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runs-on: ubuntu-latest
+            name: linux
+          - runs-on: windows-latest
+            name: windows
+          - runs-on: macos-latest
+            name: macos
+    steps:
+      - &checkout-kast
+        uses: actions/checkout@v4
+        with: { path: kast, ref: self-host, submodules: recursive }
+      
+      - &checkout-ocaml-bootstrap
+        uses: actions/checkout@v4
+        with: { repository: kast-lang/kast, ref: bootstrap-ocaml, path: bootstrap-ocaml }
+
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libunwind-dev libffi-dev
+          git clone --depth 1 https://github.com/ianlancetaylor/libbacktrack /tmp/libbacktrace
+          cd /tmp/libbacktrace
+          ./configure --prefix=$HOME/.local --enable-shared=no --with-pic
+          make -j && make install
+      
+      - &setup-ocaml
+        uses: ocaml/setup-ocaml@v3
+        with: { ocaml-compiler: "5.4", dune-cache: true }
+      
+      - &build-ocaml-bootstrap
+        name: Build bootstrap compiler (OCaml)
+        working-directory: bootstrap
+        run: |
+          opam install -y dune
+          opam exec -- dune build kast.opam
+          opam install -y . --deps-only
+          opam exec -- dune build -p kast
+
+      - name: Build self-hosted compiler
+        working-directory: bootstrap
+        run: |
+          export KAST_PATH=$GITHUB_WORKSPACE/bootstrap
+
+          BOOT=$KATH_PATH/_build/install/default/bin/kast
+          export CFLAGS="-O1 -I$HOME/.local/include -L$HOME/.local/lib /lbacktrace -lunwind -lffi -lm"
+          mkdir -p target
+          $BOOT compile --target c --output target/kast.c src/cli/_main.ks
+          $BOOT cc target/kast.c -o target/kast.exe
+        
+      - name: Smoke test
+        working-directory: kast
+        run: KAST_PATH=$PWD/kast_path ./target/kast.exe run examples/hello.ks
+      
+      - uses: actions/upload_artifact@v4
+        with: { name: kast-linux, path: kast/target/kast.exe }
+  
+
+  build-windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: powershell } }
+    steps:
+      - *checkout-kast
+      - *checkout-ocaml-bootstrap
+      
+      - name: Install C libraries
+        run: C:\vcpkg\vcpkg install libffi:x64-mingw-static dlfcn-win32:x64-mingw-static
+      
+      - *setup-ocaml
+      - *build-ocaml-bootstrap
+
+      - name: Build self-hosted compiler
+        working-directory: kast
+        run: |
+          $env:KAST_PATH = "$env:GITHUB_WORKSPACE\bootstrap-ocaml\"
+          $bootstrap_ocaml = "$env:KAST_PATH\_build\install\default\bin\kast.exe"
+
+          $vcp = "C:\vcpkg\installed\x64-mingw-static"
+          $env:CC = gcc'
+          $env:CFLAGS = '-O2 -I$vcp\include -L$vcp\lib -lffi -ldl -lm"
+
+          mkdir target
+          & $bootstrap_ocaml compile --target c --output target\kast.c src\cli\_main.kds
+          & $bootstrap_ocaml cc target\kast.c -o target\kast.exe
+          
+          $env:KAST_PATH = "C:\src\kast\kast_path"
+      
+      - name: Smoke test
+        working-directory: kast
+        run: KAST_PATH=$env:KAST_PATH ./target/kast.exe run examples/hello.ks
+      
+      - uses: actions/upload_artifact@v4
+        with: { name: kast-linux, path: kast/target/kast.exe }
