@@ -70,7 +70,7 @@ jobs:
       - name: Build self-hosted compiler
         working-directory: bootstrap-ocaml
         run: |
-          export KAST_PATH=$GITHUB_WORKSPACE/bootstrap
+          export KAST_PATH=$GITHUB_WORKSPACE/bootstrap-ocaml/
 
           BOOTSTRAP_OCAML=$KATH_PATH/_build/install/default/bin/kast
           export CFLAGS="-O1 -I$HOME/.local/include -L$HOME/.local/lib /lbacktrace -lunwind -lffi -lm"
@@ -121,4 +121,4 @@ jobs:
         run: KAST_PATH=$env:KAST_PATH ./target/kast.exe run examples/hello.ks
       
       - uses: actions/upload-artifact@v4
-        with: { name: kast-linux, path: kast/target/kast.exe }
+        with: { name: kast-windows, path: kast/target/kast.exe }
