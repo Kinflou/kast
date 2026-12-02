@@ -60,7 +60,7 @@ jobs:
       
       - &build-ocaml-bootstrap
         name: Build bootstrap compiler (OCaml)
-        working-directory: bootstrap
+        working-directory: bootstrap-ocaml
         run: |
           opam install -y dune
           opam exec -- dune build kast.opam
