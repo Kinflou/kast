@@ -45,7 +45,8 @@ jobs:
         uses: actions/checkout@v4
         with: { repository: kast-lang/kast, ref: bootstrap-ocaml, path: bootstrap-ocaml }
 
-      - name: System dependencies
+      - &install-compiler-deps
+        name: Install System dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libunwind-dev libffi-dev
@@ -80,16 +81,60 @@ jobs:
           mkdir -p target
           
           $BOOTSTRAP_OCAML compile --target c --output target/kast.c src/cli/_main.ks
-          $BOOTSTRAP_OCAML cc target/kast.c -o target/kast.exe
+          $BOOTSTRAP_OCAML cc target/kast.c -o target/kast
         
       - name: Smoke test
         working-directory: kast
-        run: KAST_PATH=$PWD/kast_path ./target/kast.exe run examples/hello.ks
+        run: KAST_PATH=$PWD/kast_path ./target/kast run examples/hello.ks
       
       - uses: actions/upload-artifact@v4
-        with: { name: kast-linux, path: kast/target/kast.exe }
+        with: { name: kast-linux, path: kast/target/kast }
   
 
+  ## Cross-compile the windows binaries from linux
+  build-linux-window-cross:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout-kast
+      
+      - name: Install system dependency (mingw)
+        run: |
+          sudo apt install gcc-mingw-w64-x86-64
+
+
+      - *install-compiler-deps
+
+      - name: Install libbacktrace
+        run: |
+          git clone --depth 1 https://github.com/ianlancetaylor/libbacktrace /tmp/libbacktrace
+          cd /tmp/libbacktrace
+          ./configure --host=x86_64-w64-mingw32 --prefix=$HOME/.local --enable-shared=no --with-pic
+          make -j && make install
+      
+      - *checkout-ocaml-bootstrap
+      - *setup-ocaml
+      - *build-ocaml-bootstrap
+
+      - name: Build self-hosted compiler
+        working-directory: kast
+        run: |
+          export KAST_PATH=$GITHUB_WORKSPACE/bootstrap-ocaml/
+
+          BOOTSTRAP_OCAML=$KAST_PATH/_build/install/default/bin/kast
+          export CFLAGS="-O1 -I$HOME/.local/include -L$HOME/.local/lib -lbacktrace -lunwind -lffi -lm"
+          mkdir -p target
+          
+          $BOOTSTRAP_OCAML compile --target c --output target/kast.c src/cli/_main.ks
+          $BOOTSTRAP_OCAML cc target/kast.c -o target/kast.exe
+
+      - name: Smoke test
+        working-directory: kast
+        run: KAST_PATH=$PWD/kast_path ./target/kast run examples/hello.ks
+
+      - uses: actions/upload-artifact@v4
+        with: { name: kast-windows, path: kast/target/kast.exe }
+
+  
   build-windows:
     runs-on: windows-latest
     defaults: { run: { shell: msys2 } }
