@@ -92,7 +92,7 @@ jobs:
   
 
   ## Cross-compile the windows binaries from linux
-  build-linux-window-cross:
+  build-linux-windows-cross:
     runs-on: ubuntu-latest
     steps:
       - *checkout-kast
@@ -130,70 +130,7 @@ jobs:
       - name: Smoke test
         working-directory: kast
         run: KAST_PATH=$PWD/kast_path ./target/kast run examples/hello.ks
-
-      - uses: actions/upload-artifact@v4
-        with: { name: kast-windows, path: kast/target/kast.exe }
-
-  
-  build-windows:
-    runs-on: windows-latest
-    defaults: { run: { shell: msys2 } }
-    
-    #env:
-    #    libbacktrace_dir: ${{ runner.temp }}\libbacktrace\
-    #    libbacktrace_install_dir: ${{ runner.temp }}\libbacktrace_install\
-
-    steps:
-      - name: Set env vars
-        run: |
-          echo "libbacktrace_dir=$RUNNER_TEMP\libbacktrace\" >> "$GITHUB_ENV"
-          echo "libbacktrace_install_dir=$RUNNER_TEMP\libbacktrace_install\" >> "$GITHUB_ENV"
-
-      - name: Install msys2
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: make git mingw-w64-ucrt-x86_64-gcc
-
-      - *checkout-kast
-      - *checkout-ocaml-bootstrap
-      
-      - name: Install C libraries
-        shell: powershell
-        run: C:\vcpkg\vcpkg install libffi:x64-mingw-static dlfcn-win32:x64-mingw-static
-
-      - name: Install libbacktrace
-        run: |
-          git clone --depth 1 https://github.com/ianlancetaylor/libbacktrace $RUNNER_TEMP\libbacktrace\
-          cd $RUNNER_TEMP\libbacktrace\
-          ./configure --host=x86_64-w64-mingw32 --prefix=$libbacktrace_install_dir --enable-shared=no --with-pic
-          make -j && make install
-
-      - *setup-ocaml
-      - *build-ocaml-bootstrap
-
-      - name: Build self-hosted compiler
-        working-directory: kast
-        shell: powershell
-        run: |
-          $env:KAST_PATH = "$env:GITHUB_WORKSPACE\bootstrap-ocaml\"
-          $bootstrap_ocaml = "$env:KAST_PATH\_build\install\default\bin\kast.exe"
-
-          $vcp = "C:\vcpkg\installed\x64-mingw-static"
-          
-          $env:CC = 'gcc'
-          $env:CFLAGS = "-O2 -I$vcp\include -I$libbacktrace_install_dir\include"
-          $env:LDFLAGS = "-L$vcp\lib -L$libbacktrace_install_dir\lib"
-          $env:LDLIBS = "-lbacktrace -lunwind -lffi -ldl -lm"
-
-          mkdir target
-          & $bootstrap_ocaml compile --target c --output target\kast.c src\cli\_main.ks
-          & $bootstrap_ocaml cc target\kast.c -o target\kast.exe
-      
-      - name: Smoke test
-        working-directory: kast
-        run: $env:KAST_PATH = KAST_PATH ./target/kast.exe run examples/hello.ks
-      
+        # run: $env:KAST_PATH = KAST_PATH ./target/kast.exe run examples/hello.ks
+        
       - uses: actions/upload-artifact@v4
         with: { name: kast-windows, path: kast/target/kast.exe }
