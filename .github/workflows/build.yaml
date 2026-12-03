@@ -93,6 +93,11 @@ jobs:
   build-windows:
     runs-on: windows-latest
     defaults: { run: { shell: powershell } }
+    
+    env:
+        libbacktrace_dir: ${{ runner.temp }}\libbacktrace\
+        libbacktrace_install_dir: ${{ runner.temp }}\libbacktrace_install\
+
     steps:
       - *checkout-kast
       - *checkout-ocaml-bootstrap
@@ -103,7 +108,7 @@ jobs:
       - name: Install libbacktrace
         run: |
           cd /tmp/libbacktrace
-          ./configure --host=x86_64-w64-mingw32 --prefix=$HOME/.local --enable-shared=no --with-pic
+          ./configure --host=x86_64-w64-mingw32 --prefix=$libbacktrace_install_dir --enable-shared=no --with-pic
           make -j && make install
 
       - *setup-ocaml
@@ -116,8 +121,11 @@ jobs:
           $bootstrap_ocaml = "$env:KAST_PATH\_build\install\default\bin\kast.exe"
 
           $vcp = "C:\vcpkg\installed\x64-mingw-static"
+          
           $env:CC = 'gcc'
-          $env:CFLAGS = "-O2 -I$vcp\include -L$vcp\lib -lbacktrace -lunwind -lffi -ldl -lm"
+          $env:CFLAGS = "-O2 -I$vcp\include -I$libbacktrace_install_dir\include"
+          $env:LDFLAGS = "-L$vcp\lib -L$libbacktrace_install_dir\lib"
+          $env:LDLIBS = "-lbacktrace -lunwind -lffi -ldl -lm"
 
           mkdir target
           & $bootstrap_ocaml compile --target c --output target\kast.c src\cli\_main.ks
