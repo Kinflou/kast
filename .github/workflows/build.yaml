@@ -108,7 +108,7 @@ jobs:
 
           $vcp = "C:\vcpkg\installed\x64-mingw-static"
           $env:CC = 'gcc'
-          $env:CFLAGS = "-O2 -I$vcp\include -L$vcp\lib -lffi -ldl -lm"
+          $env:CFLAGS = "-O2 -I$vcp\include -L$vcp\lib -lbacktrace -lunwind -lffi -ldl -lm"
 
           mkdir target
           & $bootstrap_ocaml compile --target c --output target\kast.c src\cli\_main.ks
