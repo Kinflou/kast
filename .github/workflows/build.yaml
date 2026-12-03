@@ -49,10 +49,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libunwind-dev libffi-dev
-          git clone --depth 1 https://github.com/ianlancetaylor/libbacktrace /tmp/libbacktrace
       
       - name: System dependencies (libbacktrace)
         run: |
+          git clone --depth 1 https://github.com/ianlancetaylor/libbacktrace /tmp/libbacktrace
           cd /tmp/libbacktrace
           ./configure --prefix=$HOME/.local --enable-shared=no --with-pic
           make -j && make install
@@ -112,6 +112,7 @@ jobs:
 
       - name: Install libbacktrace
         run: |
+          git clone --depth 1 https://github.com/ianlancetaylor/libbacktrace $RUNNER_TEMP\libbacktrace\
           cd $RUNNER_TEMP\libbacktrace\
           ./configure --host=x86_64-w64-mingw32 --prefix=$libbacktrace_install_dir --enable-shared=no --with-pic
           make -j 
