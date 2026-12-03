@@ -94,11 +94,16 @@ jobs:
     runs-on: windows-latest
     defaults: { run: { shell: powershell } }
     
-    env:
-        libbacktrace_dir: ${{ runner.temp }}\libbacktrace\
-        libbacktrace_install_dir: ${{ runner.temp }}\libbacktrace_install\
+    #env:
+    #    libbacktrace_dir: ${{ runner.temp }}\libbacktrace\
+    #    libbacktrace_install_dir: ${{ runner.temp }}\libbacktrace_install\
 
     steps:
+      - name: Set env vars
+        run: |
+          echo "libbacktrace_dir=$RUNNER_TEMP\libbacktrace\" >> "$GITHUB_ENV"
+          echo "libbacktrace_install_dir=$RUNNER_TEMP\libbacktrace_install\" >> "$GITHUB_ENV"
+
       - *checkout-kast
       - *checkout-ocaml-bootstrap
       
