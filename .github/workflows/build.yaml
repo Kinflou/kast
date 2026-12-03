@@ -107,7 +107,7 @@ jobs:
 
       - name: Install libbacktrace
         run: |
-          cd /tmp/libbacktrace
+          cd $libbacktrace_dir
           ./configure --host=x86_64-w64-mingw32 --prefix=$libbacktrace_install_dir --enable-shared=no --with-pic
           make -j && make install
 
