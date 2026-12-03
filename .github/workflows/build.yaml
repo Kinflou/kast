@@ -50,6 +50,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libunwind-dev libffi-dev
           git clone --depth 1 https://github.com/ianlancetaylor/libbacktrace /tmp/libbacktrace
+      
+      - name: System dependencies (libbacktrace)
+        run: |
           cd /tmp/libbacktrace
           ./configure --prefix=$HOME/.local --enable-shared=no --with-pic
           make -j && make install
@@ -96,7 +99,13 @@ jobs:
       
       - name: Install C libraries
         run: C:\vcpkg\vcpkg install libffi:x64-mingw-static dlfcn-win32:x64-mingw-static
-      
+
+      - name: Install libbacktrace
+        run: |
+          cd /tmp/libbacktrace
+          ./configure --host=x86_64-w64-mingw32 --prefix=$HOME/.local --enable-shared=no --with-pic
+          make -j && make install
+
       - *setup-ocaml
       - *build-ocaml-bootstrap
 
